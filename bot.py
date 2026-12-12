@@ -1,3 +1,5 @@
+bot = telebot.TeleBot(BOT_TOKEN)
+bot.remove_webhook() # Thêm dòng này để ngắt sạch kết nối cũ
 import os
 import json
 import telebot
