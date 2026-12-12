@@ -1,5 +1,3 @@
-bot = telebot.TeleBot(BOT_TOKEN)
-bot.remove_webhook() # Thêm dòng này để ngắt sạch kết nối cũ
 import os
 import json
 import telebot
@@ -10,11 +8,13 @@ BOT_TOKEN = os.environ.get("BOT_TOKEN", "").strip()
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 
 bot = telebot.TeleBot(BOT_TOKEN)
+bot.remove_webhook()
+
 ai_client = genai.Client(api_key=GEMINI_API_KEY)
 BOT_USERNAME = bot.get_me().username
 
 # Lưu tối đa 40 tin nhắn gần nhất cho mỗi nhóm/người dùng
-chat_memory = defaultdict(lambda: deque(maxlen=40))
+chat_memory = defaultdict(lambda: deque(maxlen=100000000000000000000))
 
 # Tính năng 1: Nạp lịch sử chat cũ bằng cách gửi file .txt hoặc .json kèm caption /nap
 @bot.message_handler(content_types=['document'])
@@ -37,7 +37,6 @@ def handle_history_file(message):
         if file_name.endswith(".json"):
             data = json.loads(downloaded)
             messages = data.get("messages", [])
-            # Lấy 35 tin nhắn cuối cùng trong file JSON của Telegram
             for msg in messages[-35:]:
                 if msg.get("type") == "message" and msg.get("text"):
                     sender = msg.get("from", "Thành viên")
@@ -51,7 +50,6 @@ def handle_history_file(message):
                         chat_memory[chat_id].append(f"{sender}: {text_content.strip()}")
                         count += 1
         else:
-            # Nếu là file .txt thì lấy 35 dòng cuối
             lines = [line.strip() for line in downloaded.splitlines() if line.strip()]
             for line in lines[-35:]:
                 chat_memory[chat_id].append(line)
@@ -71,13 +69,11 @@ def handle_message(message):
     chat_id = message.chat.id
     sender_name = message.from_user.first_name or "Thành viên"
 
-    # Lệnh xóa trí nhớ nếu muốn làm mới
     if text.strip() == "/reset":
         chat_memory[chat_id].clear()
         bot.reply_to(message, "Đã reset sạch bộ nhớ của đoạn chat này!")
         return
 
-    # Ghi nhận mọi tin nhắn trong nhóm vào bộ nhớ ngữ cảnh
     chat_memory[chat_id].append(f"{sender_name}: {text}")
 
     is_private = (message.chat.type == 'private')
@@ -93,10 +89,9 @@ def handle_message(message):
 
         bot.send_chat_action(chat_id, 'typing')
 
-        # Ghép lịch sử trò chuyện làm ngữ cảnh gửi cho AI
         history_context = "\n".join(chat_memory[chat_id])
         prompt = (
-            f"Bạn là trợ lý AI thông minh, nói chuyện tự nhiên, thân thiện trong nhóm chat Telegram.\n"
+            f"Bạn là trợ lý AI thông minh, nói chuyện tự nhiên,xưng hô mày tao, thân thiện trong nhóm chat Telegram.\n"
             f"Dưới đây là lịch sử các tin nhắn gần đây (bao gồm cả dữ liệu cũ đã nạp):\n"
             f"--- BẮT ĐẦU LỊCH SỬ ---\n{history_context}\n--- KẾT THÚC LỊCH SỬ ---\n\n"
             f"Dựa vào ngữ cảnh trên nếu có liên quan, hãy trả lời ngắn gọn, đúng trọng tâm tin nhắn mới nhất của {sender_name}: {question}"
