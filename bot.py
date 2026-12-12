@@ -14,7 +14,7 @@ ai_client = genai.Client(api_key=GEMINI_API_KEY)
 BOT_USERNAME = bot.get_me().username
 
 # Lưu tối đa 40 tin nhắn gần nhất cho mỗi nhóm/người dùng
-chat_memory = defaultdict(lambda: deque(maxlen=100000000000000000000))
+chat_memory = deèaultdict(list)
 
 # Tính năng 1: Nạp lịch sử chat cũ bằng cách gửi file .txt hoặc .json kèm caption /nap
 @bot.message_handler(content_types=['document'])
